@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MUJI Rack">
+<meta name="theme-color" content="#3a3530">
+<title>MUJI ラック収納シミュレーター</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --beige:#f5f0e8;--linen:#ede8dc;--warm:#faf8f4;
+  --sand:#c8bfaa;--taupe:#9e9080;--ash:#6b6560;
+  --charcoal:#3a3530;--pine:#8b7355;--gold:#c4a050;
+  --steel:#b0b8c0;--stainless:#c8d0d4;--wood:#c4a882;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--warm);color:var(--charcoal);font-weight:300;overflow:hidden;display:flex;flex-direction:column;}
+
+/* HEADER */
+header{background:var(--charcoal);color:#f5f0e8;padding:env(safe-area-inset-top,0) 0 0;flex-shrink:0;}
+.header-inner{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;}
+.logo{font-family:'Noto Serif JP',serif;font-size:15px;letter-spacing:0.3em;color:#f5f0e8;}
+.logo small{display:block;font-size:8px;letter-spacing:0.25em;color:var(--sand);font-family:'Noto Sans JP',sans-serif;margin-top:1px;}
+.header-right{display:flex;gap:8px;align-items:center;}
+.total-badge{background:var(--gold);color:var(--charcoal);font-size:12px;font-weight:500;padding:4px 12px;font-family:'Noto Serif JP',serif;}
+.btn-icon{background:none;border:1px solid rgba(255,255,255,0.25);color:#f5f0e8;padding:6px 12px;font-size:11px;font-family:'Noto Sans JP',sans-serif;cursor:pointer;-webkit-appearance:none;}
+
+/* TABS */
+.tab-nav{display:flex;background:var(--charcoal);border-top:1px solid rgba(255,255,255,0.08);flex-shrink:0;}
+.tab-btn{flex:1;background:none;border:none;color:var(--sand);padding:10px 4px;font-size:10px;font-family:'Noto Sans JP',sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;letter-spacing:0.08em;border-bottom:2px solid transparent;transition:all 0.2s;}
+.tab-btn.active{color:var(--gold);border-bottom-color:var(--gold);}
+.tab-icon{font-size:16px;}
+
+.content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:env(safe-area-inset-bottom,20px);display:none;}
+.content.active{display:block;}
+
+.sec{font-size:9px;letter-spacing:0.35em;color:var(--taupe);text-transform:uppercase;padding:14px 16px 8px;background:var(--beige);border-bottom:1px solid var(--linen);}
+
+/* RACK CONFIG */
+.rack-config{background:var(--beige);padding:14px 16px;border-bottom:1px solid var(--sand);}
+.cfg-row{display:flex;gap:10px;margin-bottom:10px;}
+.cfg-row:last-child{margin-bottom:0;}
+.cfg-grp{flex:1;}
+.cfg-lbl{font-size:10px;color:var(--taupe);margin-bottom:4px;letter-spacing:0.05em;}
+.cfg-sel{width:100%;background:var(--warm);border:1px solid var(--sand);color:var(--charcoal);padding:9px 10px;font-size:12px;font-family:'Noto Sans JP',sans-serif;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239e9080'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;border-radius:0;}
+.cfg-input{width:100%;background:var(--warm);border:1px solid var(--sand);color:var(--charcoal);padding:9px 10px;font-size:14px;font-family:'Noto Sans JP',sans-serif;border-radius:0;-webkit-appearance:none;text-align:right;}
+.cfg-input:focus{outline:none;border-color:var(--gold);}
+.custom-dims{display:none;}
+.custom-dims.visible{display:flex;}
+.rack-info-bar{background:var(--charcoal);color:var(--sand);font-size:10px;padding:7px 16px;letter-spacing:0.08em;display:flex;justify-content:space-between;}
+.rack-info-bar span{color:var(--gold);}
+
+/* RACK AREA */
+.rack-area{padding:20px 16px 24px;display:flex;justify-content:center;background:var(--warm);border-bottom:1px solid var(--linen);overflow-x:auto;}
+#rackScene{position:relative;display:inline-block;}
+.shelf-slot{position:absolute;cursor:pointer;}
+.shelf-slot.selecting{animation:pulse 0.9s infinite alternate;}
+@keyframes pulse{from{background:rgba(196,160,80,0.08);}to{background:rgba(196,160,80,0.28);}}
+.placed-chip{position:absolute;cursor:pointer;}
+.placed-chip:active{opacity:0.6;}
+.chip-label{position:absolute;bottom:0;left:0;right:0;font-size:8px;color:var(--ash);background:rgba(250,248,244,0.85);text-align:center;line-height:1.4;padding:1px 2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+
+/* SELECTION BAR */
+#selBar{position:sticky;top:0;background:var(--gold);color:var(--charcoal);padding:10px 16px;display:none;align-items:center;gap:12px;z-index:50;}
+#selBar.visible{display:flex;}
+.sel-info{flex:1;font-size:12px;font-weight:500;}
+.sel-hint{font-size:10px;opacity:0.7;margin-top:1px;}
+.btn-cancel-sel{background:rgba(0,0,0,0.15);border:none;color:var(--charcoal);padding:6px 12px;font-size:11px;font-family:'Noto Sans JP',sans-serif;cursor:pointer;-webkit-appearance:none;flex-shrink:0;}
+
+/* PRODUCT LIST */
+.prod-cat-title{font-size:10px;letter-spacing:0.2em;color:#f5f0e8;background:var(--ash);padding:8px 16px;}
+.product-row{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--linen);background:var(--warm);cursor:pointer;gap:12px;-webkit-user-select:none;user-select:none;border-left:3px solid transparent;}
+.product-row.selected{background:#f5f0e0;border-left-color:var(--gold);}
+.pr-icon{flex-shrink:0;width:48px;display:flex;align-items:center;justify-content:center;}
+.pr-info{flex:1;}
+.pr-name{font-size:12px;color:var(--charcoal);line-height:1.4;}
+.pr-size{font-size:10px;color:var(--taupe);margin-top:2px;}
+.pr-mat{font-size:9px;color:var(--pine);margin-top:1px;letter-spacing:0.05em;}
+.pr-price{font-size:13px;color:var(--pine);font-family:'Noto Serif JP',serif;flex-shrink:0;}
+
+/* PLACED LIST */
+.placed-row{display:flex;align-items:center;padding:11px 16px;border-bottom:1px solid var(--linen);background:var(--warm);gap:10px;}
+.pl-shelf{font-size:10px;color:var(--taupe);background:var(--linen);padding:2px 8px;flex-shrink:0;}
+.pl-name{flex:1;font-size:12px;color:var(--ash);}
+.pl-price{font-size:12px;color:var(--pine);font-family:'Noto Serif JP',serif;flex-shrink:0;}
+.pl-del{background:none;border:none;color:var(--taupe);font-size:20px;cursor:pointer;padding:0 4px;}
+.empty-note{text-align:center;color:var(--taupe);font-size:11px;padding:32px 24px;line-height:2.2;letter-spacing:0.1em;}
+.total-row{padding:16px;text-align:right;border-top:1px solid var(--sand);background:var(--beige);}
+.total-lbl{font-size:10px;color:var(--taupe);letter-spacing:0.2em;}
+.total-amt{font-size:24px;color:var(--charcoal);font-family:'Noto Serif JP',serif;margin-top:4px;}
+
+/* AI PANEL */
+.ai-panel{padding:20px 16px;}
+.ai-title{font-family:'Noto Serif JP',serif;font-size:16px;color:var(--charcoal);margin-bottom:6px;}
+.ai-sub{font-size:11px;color:var(--taupe);margin-bottom:20px;line-height:1.8;}
+.dim-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:4px;}
+.dim-col{text-align:center;}
+.dim-lbl{font-size:10px;color:var(--taupe);margin-bottom:4px;}
+.dim-input{width:100%;background:var(--warm);border:1px solid var(--sand);color:var(--charcoal);padding:10px 8px;font-size:16px;font-family:'Noto Sans JP',sans-serif;text-align:center;border-radius:0;-webkit-appearance:none;}
+.dim-input:focus{outline:none;border-color:var(--gold);}
+.dim-unit-row{text-align:right;font-size:10px;color:var(--taupe);margin-bottom:16px;}
+.cond-list{margin-bottom:16px;}
+.cond-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--linen);cursor:pointer;}
+.cond-item input{width:18px;height:18px;accent-color:var(--gold);flex-shrink:0;}
+.cond-lbl{font-size:12px;color:var(--ash);}
+.free-input{width:100%;background:var(--warm);border:1px solid var(--sand);padding:10px;font-size:12px;font-family:'Noto Sans JP',sans-serif;font-weight:300;color:var(--charcoal);resize:none;border-radius:0;-webkit-appearance:none;height:72px;margin-bottom:16px;}
+.free-input:focus{outline:none;border-color:var(--gold);}
+.btn-suggest{width:100%;background:var(--charcoal);color:#f5f0e8;border:none;padding:16px;font-size:14px;font-family:'Noto Serif JP',serif;letter-spacing:0.15em;cursor:pointer;-webkit-appearance:none;}
+.btn-suggest:active{background:#555;}
+.result-area{margin-top:24px;}
+.result-header{font-size:9px;letter-spacing:0.3em;color:var(--taupe);text-transform:uppercase;padding-bottom:10px;border-bottom:1px solid var(--linen);margin-bottom:12px;}
+.result-summary{background:var(--charcoal);color:#f5f0e8;padding:14px;margin-bottom:12px;font-size:12px;line-height:1.8;}
+.plan-card{background:var(--beige);border:1px solid var(--sand);padding:14px;margin-bottom:12px;}
+.plan-title{font-size:14px;color:var(--charcoal);font-weight:500;margin-bottom:4px;font-family:'Noto Serif JP',serif;}
+.plan-comment{font-size:11px;color:var(--ash);line-height:1.7;margin-bottom:10px;}
+.plan-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--linen);}
+.plan-item-info{flex:1;}
+.plan-item-name{font-size:12px;color:var(--charcoal);}
+.plan-item-reason{font-size:10px;color:var(--taupe);margin-top:2px;}
+.plan-item-price{font-size:12px;color:var(--pine);font-family:'Noto Serif JP',serif;flex-shrink:0;}
+.plan-total{text-align:right;font-size:13px;color:var(--pine);font-family:'Noto Serif JP',serif;margin-top:8px;}
+.btn-apply{width:100%;background:var(--pine);color:#f5f0e8;border:none;padding:11px;font-size:12px;font-family:'Noto Sans JP',sans-serif;letter-spacing:0.1em;cursor:pointer;margin-top:10px;-webkit-appearance:none;}
+.btn-apply:active{opacity:0.8;}
+.error-card{background:#fff8f0;border:1px solid #e8c8a0;padding:14px;margin-top:16px;}
+.error-card h3{font-size:13px;color:var(--charcoal);margin-bottom:6px;}
+.error-card p{font-size:11px;color:var(--ash);line-height:1.7;}
+.disclaimer{padding:16px;font-size:10px;color:var(--taupe);line-height:2;background:var(--beige);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">無印良品<small>RACK SIMULATOR</small></div>
+    <div class="header-right">
+      <div class="total-badge" id="totalBadge">¥0</div>
+      <button class="btn-icon" onclick="resetAll()">リセット</button>
+    </div>
+  </div>
+  <nav class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('rack')" id="tab-rack"><span class="tab-icon">🗄</span>シミュレート</button>
+    <button class="tab-btn" onclick="switchTab('ai')" id="tab-ai"><span class="tab-icon">✨</span>自動選定</button>
+    <button class="tab-btn" onclick="switchTab('list')" id="tab-list"><span class="tab-icon">📋</span>配置リスト</button>
+  </nav>
+</header>
+
+<!-- シミュレートタブ -->
+<div class="content active" id="content-rack">
+  <div id="selBar">
+    <div class="sel-info">
+      <div id="selName">—</div>
+      <div class="sel-hint">↓ 棚をタップして配置</div>
+    </div>
+    <button class="btn-cancel-sel" onclick="clearSelection()">キャンセル</button>
+  </div>
+
+  <div class="sec">棚を選択</div>
+  <div class="rack-config">
+    <!-- 棚製品選択 -->
+    <div class="cfg-row">
+      <div class="cfg-grp">
+        <div class="cfg-lbl">棚製品</div>
+        <select class="cfg-sel" id="rackProduct" onchange="onRackProductChange()">
+          <optgroup label="スチールユニットシェルフ（奥行41cm）">
+            <option value="steel-mini"    data-w="58"  data-d="41" data-h="46"   data-price="7900"  data-mat="スチール">ミニ 幅58×奥行41×高さ46cm ¥7,900</option>
+            <option value="steel-s"       data-w="58"  data-d="41" data-h="83"   data-price="10900" data-mat="スチール">小 幅58×奥行41×高さ83cm ¥10,900</option>
+            <option value="steel-m"       data-w="58"  data-d="41" data-h="120"  data-price="10900" data-mat="スチール" selected>中 幅58×奥行41×高さ120cm ¥10,900</option>
+            <option value="steel-l"       data-w="58"  data-d="41" data-h="175.5" data-price="14900" data-mat="スチール">大 幅58×奥行41×高さ175.5cm ¥14,900</option>
+            <option value="steel-w-mini"  data-w="86"  data-d="41" data-h="46"   data-price="9900"  data-mat="スチール">ワイド・ミニ 幅86×奥行41×高さ46cm ¥9,900</option>
+            <option value="steel-w-s"     data-w="86"  data-d="41" data-h="83"   data-price="11900" data-mat="スチール">ワイド・小 幅86×奥行41×高さ83cm ¥11,900</option>
+            <option value="steel-w-m"     data-w="86"  data-d="41" data-h="120"  data-price="14900" data-mat="スチール">ワイド・中 幅86×奥行41×高さ120cm ¥14,900</option>
+            <option value="steel-w-l"     data-w="86"  data-d="41" data-h="175.5" data-price="19900" data-mat="スチール">ワイド・大 幅86×奥行41×高さ175.5cm ¥19,900</option>
+          </optgroup>
+          <optgroup label="スチールユニットシェルフ（奥行25cm）">
+            <option value="steel25-s"     data-w="44"  data-d="25" data-h="83"   data-price="8900"  data-mat="スチール奥行25">奥行25cm・小 幅44×奥行25×高さ83cm ¥8,900</option>
+            <option value="steel25-m"     data-w="44"  data-d="25" data-h="120"  data-price="9900"  data-mat="スチール奥行25">奥行25cm・中 幅44×奥行25×高さ120cm ¥9,900</option>
+            <option value="steel25-l"     data-w="44"  data-d="25" data-h="175.5" data-price="12900" data-mat="スチール奥行25">奥行25cm・大 幅44×奥行25×高さ175.5cm ¥12,900</option>
+          </optgroup>
+          <optgroup label="ステンレスユニットシェルフ">
+            <option value="stainless-s"   data-w="58"  data-d="41" data-h="83"   data-price="19900" data-mat="ステンレス">小 幅58×奥行41×高さ83cm ¥19,900</option>
+            <option value="stainless-m"   data-w="58"  data-d="41" data-h="120"  data-price="24900" data-mat="ステンレス">中 幅58×奥行41×高さ120cm ¥24,900</option>
+            <option value="stainless-l"   data-w="58"  data-d="41" data-h="175.5" data-price="29900" data-mat="ステンレス">大 幅58×奥行41×高さ175.5cm ¥29,900</option>
+            <option value="stainless-w-s" data-w="86"  data-d="41" data-h="83"   data-price="24900" data-mat="ステンレス">ワイド・小 幅86×奥行41×高さ83cm ¥24,900</option>
+            <option value="stainless-w-m" data-w="86"  data-d="41" data-h="120"  data-price="29900" data-mat="ステンレス">ワイド・中 幅86×奥行41×高さ120cm ¥29,900</option>
+            <option value="stainless-w-l" data-w="86"  data-d="41" data-h="175.5" data-price="39900" data-mat="ステンレス">ワイド・大 幅86×奥行41×高さ175.5cm ¥39,900</option>
+          </optgroup>
+          <optgroup label="パイン材ユニットシェルフ（奥行39.5cm）">
+            <option value="pine-s"        data-w="58"  data-d="39.5" data-h="83"   data-price="14900" data-mat="パイン材">小 幅58×奥行39.5×高さ83cm ¥14,900</option>
+            <option value="pine-m"        data-w="58"  data-d="39.5" data-h="120"  data-price="19900" data-mat="パイン材">中 幅58×奥行39.5×高さ120cm ¥19,900</option>
+            <option value="pine-l"        data-w="58"  data-d="39.5" data-h="175.5" data-price="24900" data-mat="パイン材">大 幅58×奥行39.5×高さ175.5cm ¥24,900</option>
+            <option value="pine-w-s"      data-w="86"  data-d="39.5" data-h="83"   data-price="19900" data-mat="パイン材">ワイド・小 幅86×奥行39.5×高さ83cm ¥19,900</option>
+            <option value="pine-w-m"      data-w="86"  data-d="39.5" data-h="120"  data-price="24900" data-mat="パイン材">ワイド・中 幅86×奥行39.5×高さ120cm ¥24,900</option>
+            <option value="pine-w-l"      data-w="86"  data-d="39.5" data-h="175.5" data-price="29900" data-mat="パイン材">ワイド・大 幅86×奥行39.5×高さ175.5cm ¥29,900</option>
+          </optgroup>
+          <optgroup label="パイン材ユニットシェルフ（奥行25cm）">
+            <option value="pine25-s"      data-w="58"  data-d="26" data-h="83"   data-price="11900" data-mat="パイン材奥行25">奥行25cm・小 幅58×奥行26×高さ83cm ¥11,900</option>
+            <option value="pine25-m"      data-w="58"  data-d="26" data-h="120"  data-price="14900" data-mat="パイン材奥行25">奥行25cm・中 幅58×奥行26×高さ120cm ¥14,900</option>
+          </optgroup>
+          <option value="custom" data-w="0" data-d="0" data-h="0" data-price="0" data-mat="カスタム">▶ カスタムサイズを入力する</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- カスタム寸法入力 -->
+    <div class="cfg-row custom-dims" id="customDims">
+      <div class="cfg-grp">
+        <div class="cfg-lbl">幅 (cm)</div>
+        <input class="cfg-input" type="number" id="customW" placeholder="58" min="10" max="300" oninput="onCustomChange()">
+      </div>
+      <div class="cfg-grp">
+        <div class="cfg-lbl">奥行 (cm)</div>
+        <input class="cfg-input" type="number" id="customD" placeholder="41" min="10" max="200" oninput="onCustomChange()">
+      </div>
+      <div class="cfg-grp">
+        <div class="cfg-lbl">高さ (cm)</div>
+        <input class="cfg-input" type="number" id="customH" placeholder="120" min="10" max="300" oninput="onCustomChange()">
+      </div>
+    </div>
+
+    <!-- 棚の数 -->
+    <div class="cfg-row">
+      <div class="cfg-grp">
+        <div class="cfg-lbl">棚板の数（段）</div>
+        <select class="cfg-sel" id="shelfCount" onchange="renderRack()">
+          <option value="2">2段</option>
+          <option value="3">3段</option>
+          <option value="4" selected>4段</option>
+          <option value="5">5段</option>
+          <option value="6">6段</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- 現在の棚情報バー -->
+  <div class="rack-info-bar" id="rackInfoBar">
+    <span id="rackInfoName">スチール・中</span>
+    <span id="rackInfoSize">幅58×奥行41×高さ120cm</span>
+  </div>
+
+  <div class="sec">ラックプレビュー — 棚をタップして配置</div>
+  <div class="rack-area"><div id="rackScene"></div></div>
+
+  <div class="sec">収納アイテムを選択</div>
+  <div id="productList"></div>
+  <div class="disclaimer">※ 棚の価格・寸法は参考価格です。実際の寸法・在庫は無印良品公式サイトでご確認ください。</div>
+</div>
+
+<!-- 自動選定タブ -->
+<div class="content" id="content-ai">
+  <div class="ai-panel">
+    <div class="ai-title">寸法から自動選定</div>
+    <div class="ai-sub">収納スペースの寸法を入力すると、最適な無印良品収納製品を自動で提案します。</div>
+    <div class="cfg-lbl" style="margin-bottom:8px">収納スペースの寸法（cm）</div>
+    <div class="dim-grid">
+      <div class="dim-col"><div class="dim-lbl">幅</div><input class="dim-input" type="number" id="dimW" placeholder="58" min="1" max="500"></div>
+      <div class="dim-col"><div class="dim-lbl">奥行き</div><input class="dim-input" type="number" id="dimD" placeholder="40" min="1" max="300"></div>
+      <div class="dim-col"><div class="dim-lbl">高さ</div><input class="dim-input" type="number" id="dimH" placeholder="175" min="1" max="500"></div>
+    </div>
+    <div class="dim-unit-row">単位：cm</div>
+    <div class="cfg-lbl" style="margin-bottom:8px">用途・条件（複数選択可）</div>
+    <div class="cond-list">
+      <label class="cond-item"><input type="checkbox" value="clothes"><span class="cond-lbl">衣類・タオル収納</span></label>
+      <label class="cond-item"><input type="checkbox" value="files"><span class="cond-lbl">書類・文具収納</span></label>
+      <label class="cond-item"><input type="checkbox" value="kitchen"><span class="cond-lbl">キッチン用品収納</span></label>
+      <label class="cond-item"><input type="checkbox" value="hobby"><span class="cond-lbl">趣味・雑貨収納</span></label>
+      <label class="cond-item"><input type="checkbox" value="kids"><span class="cond-lbl">子供用品収納</span></label>
+      <label class="cond-item"><input type="checkbox" value="budget"><span class="cond-lbl">コスト重視</span></label>
+    </div>
+    <div class="cfg-lbl" style="margin-bottom:6px">自由入力（任意）</div>
+    <textarea class="free-input" id="freeText" placeholder="例：引き出しタイプが好み。白っぽいものが良い。"></textarea>
+    <button class="btn-suggest" onclick="runSuggest()">✨ 最適な配置を提案する</button>
+    <div id="aiResult"></div>
+  </div>
+</div>
+
+<!-- 配置リストタブ -->
+<div class="content" id="content-list">
+  <div class="sec">配置済みアイテム</div>
+  <div id="placedList"><div class="empty-note">まだアイテムが配置されていません</div></div>
+  <div id="totalRow" style="display:none" class="total-row">
+    <div class="total-lbl">合計金額（税込）</div>
+    <div class="total-amt" id="totalAmt">¥0</div>
+  </div>
+  <div class="disclaimer">※ 価格は無印良品参考価格です。実際の寸法は必ずご確認ください。</div>
+</div>
+
+<script>
+// ===== 収納アイテムデータ =====
+const PRODUCTS = [
+  { id:'pp-deep',   name:'PPケース引出式・深',          size:'幅26×奥行37×高17.5cm', price:1290, color:'#ddd5c5', border:'#c4b89a', w:26,   h:17.5, d:37,  tags:['clothes','kitchen','hobby','kids'],
+    svg:`<svg width="44" height="30" viewBox="0 0 44 30"><rect x="1" y="7" width="42" height="22" rx="1" fill="#ddd5c5" stroke="#c4b89a" stroke-width="1.5"/><rect x="6" y="2" width="32" height="7" rx="1" fill="#e8e0d4" stroke="#c4b89a" stroke-width="1"/><rect x="16" y="4" width="12" height="3" rx="1" fill="#c4b89a"/></svg>` },
+  { id:'pp-thin',   name:'PPケース引出式・浅',          size:'幅26×奥行37×高12cm',   price:990,  color:'#e0d8cc', border:'#c4b89a', w:26,   h:12,   d:37,  tags:['clothes','kitchen','hobby','files','budget'],
+    svg:`<svg width="44" height="22" viewBox="0 0 44 22"><rect x="1" y="5" width="42" height="16" rx="1" fill="#ddd5c5" stroke="#c4b89a" stroke-width="1.5"/><rect x="6" y="1" width="32" height="6" rx="1" fill="#e8e0d4" stroke="#c4b89a" stroke-width="1"/><rect x="16" y="3" width="12" height="2" rx="1" fill="#c4b89a"/></svg>` },
+  { id:'file-wide', name:'ファイルボックス・ワイド',    size:'幅15×奥行32×高24cm',   price:690,  color:'#f0ece4', border:'#c4b89a', w:15,   h:24,   d:32,  tags:['files','hobby','budget'],
+    svg:`<svg width="28" height="40" viewBox="0 0 28 40"><rect x="1" y="4" width="26" height="35" rx="1" fill="#f0ece4" stroke="#c4b89a" stroke-width="1.5"/><path d="M5 4 Q14 0 23 4" stroke="#c4b89a" stroke-width="1" fill="none"/><line x1="5" y1="13" x2="23" y2="13" stroke="#d5cec0" stroke-width="1"/></svg>` },
+  { id:'file-slim', name:'ファイルボックス・スリム',    size:'幅10×奥行32×高24cm',   price:590,  color:'#f0ece4', border:'#c4b89a', w:10,   h:24,   d:32,  tags:['files','budget'],
+    svg:`<svg width="20" height="40" viewBox="0 0 20 40"><rect x="1" y="4" width="18" height="35" rx="1" fill="#f0ece4" stroke="#c4b89a" stroke-width="1.5"/><path d="M3 4 Q10 0 17 4" stroke="#c4b89a" stroke-width="1" fill="none"/></svg>` },
+  { id:'soft-m',    name:'ソフトボックス・中',          size:'幅25.5×奥行36×高16cm', price:1490, color:'#e0d8cc', border:'#c0b89a', w:25.5, h:16,   d:36,  tags:['clothes','kids','hobby'],
+    svg:`<svg width="44" height="28" viewBox="0 0 44 28"><rect x="2" y="4" width="40" height="22" rx="3" fill="#e0d8cc" stroke="#c0b89a" stroke-width="1.5"/><path d="M2 9 Q22 5 42 9" stroke="#d0c8b8" stroke-width="1" fill="none"/></svg>` },
+  { id:'soft-l',    name:'ソフトボックス・大',          size:'幅35×奥行36×高16cm',   price:1990, color:'#e0d8cc', border:'#c0b89a', w:35,   h:16,   d:36,  tags:['clothes','kids'],
+    svg:`<svg width="54" height="28" viewBox="0 0 54 28"><rect x="2" y="4" width="50" height="22" rx="3" fill="#e0d8cc" stroke="#c0b89a" stroke-width="1.5"/><path d="M2 9 Q27 5 52 9" stroke="#d0c8b8" stroke-width="1" fill="none"/></svg>` },
+  { id:'basket-s',  name:'バスケット・小',              size:'幅18.5×奥行26×高16cm', price:890,  color:'#f0ece4', border:'#c4b89a', w:18.5, h:16,   d:26,  tags:['kitchen','hobby','kids','budget'],
+    svg:`<svg width="36" height="28" viewBox="0 0 36 28"><rect x="1" y="5" width="34" height="22" rx="2" fill="none" stroke="#c4b89a" stroke-width="1.5"/><line x1="1" y1="11" x2="35" y2="11" stroke="#c4b89a" stroke-width="1" opacity="0.5"/><line x1="1" y1="18" x2="35" y2="18" stroke="#c4b89a" stroke-width="1" opacity="0.5"/><line x1="10" y1="5" x2="10" y2="27" stroke="#c4b89a" stroke-width="1" opacity="0.5"/><line x1="19" y1="5" x2="19" y2="27" stroke="#c4b89a" stroke-width="1" opacity="0.5"/></svg>` },
+  { id:'basket-m',  name:'バスケット・中',              size:'幅26×奥行36×高16cm',   price:1190, color:'#f0ece4', border:'#c4b89a', w:26,   h:16,   d:36,  tags:['kitchen','hobby','kids','clothes'],
+    svg:`<svg width="46" height="28" viewBox="0 0 46 28"><rect x="1" y="5" width="44" height="22" rx="2" fill="none" stroke="#c4b89a" stroke-width="1.5"/><line x1="1" y1="11" x2="45" y2="11" stroke="#c4b89a" stroke-width="1" opacity="0.5"/><line x1="1" y1="18" x2="45" y2="18" stroke="#c4b89a" stroke-width="1" opacity="0.5"/><line x1="12" y1="5" x2="12" y2="27" stroke="#c4b89a" stroke-width="1" opacity="0.5"/><line x1="24" y1="5" x2="24" y2="27" stroke="#c4b89a" stroke-width="1" opacity="0.5"/><line x1="36" y1="5" x2="36" y2="27" stroke="#c4b89a" stroke-width="1" opacity="0.5"/></svg>` },
+  { id:'pp-tall',   name:'PPボックス・縦型',            size:'幅11×奥行24.5×高32cm', price:890,  color:'#ddd5c5', border:'#c4b89a', w:11,   h:32,   d:24.5,tags:['files','hobby','budget'],
+    svg:`<svg width="22" height="48" viewBox="0 0 22 48"><rect x="1" y="1" width="20" height="46" rx="1" fill="#ddd5c5" stroke="#c4b89a" stroke-width="1.5"/><rect x="4" y="20" width="14" height="3" rx="1" fill="#c4b89a"/></svg>` },
+  { id:'wire',      name:'ステンレスワイヤーバスケット', size:'幅37×奥行26×高18cm',   price:2990, color:'#d8d8d8', border:'#b0b0b0', w:37,   h:18,   d:26,  tags:['kitchen','hobby'],
+    svg:`<svg width="50" height="30" viewBox="0 0 50 30"><rect x="1" y="6" width="48" height="22" rx="2" fill="none" stroke="#b0b0b0" stroke-width="2"/><line x1="1" y1="12" x2="49" y2="12" stroke="#c0c0c0" stroke-width="1" stroke-dasharray="3,3"/><line x1="1" y1="19" x2="49" y2="19" stroke="#c0c0c0" stroke-width="1" stroke-dasharray="3,3"/><line x1="13" y1="6" x2="13" y2="28" stroke="#c0c0c0" stroke-width="1" stroke-dasharray="3,3"/><line x1="25" y1="6" x2="25" y2="28" stroke="#c0c0c0" stroke-width="1" stroke-dasharray="3,3"/><line x1="37" y1="6" x2="37" y2="28" stroke="#c0c0c0" stroke-width="1" stroke-dasharray="3,3"/></svg>` },
+  { id:'canvas-basket-s', name:'帆布バスケット・幅28cm', size:'幅28×奥行37×高18cm', price:1990, color:'#c8c0b0', border:'#a8a098', w:28, h:18, d:37, tags:['clothes','kids','hobby'],
+    svg:`<svg width="46" height="30" viewBox="0 0 46 30"><rect x="2" y="4" width="42" height="24" rx="2" fill="#c8c0b0" stroke="#a8a098" stroke-width="1.5"/><line x1="2" y1="10" x2="44" y2="10" stroke="#b8b0a0" stroke-width="1"/><rect x="16" y="1" width="14" height="4" rx="1" fill="#b0a890" stroke="#a8a098" stroke-width="1"/></svg>` },
+  { id:'canvas-basket-m', name:'帆布バスケット・幅42cm', size:'幅42×奥行37×高18cm', price:2490, color:'#c8c0b0', border:'#a8a098', w:42, h:18, d:37, tags:['clothes','kids'],
+    svg:`<svg width="56" height="30" viewBox="0 0 56 30"><rect x="2" y="4" width="52" height="24" rx="2" fill="#c8c0b0" stroke="#a8a098" stroke-width="1.5"/><line x1="2" y1="10" x2="54" y2="10" stroke="#b8b0a0" stroke-width="1"/><rect x="20" y="1" width="16" height="4" rx="1" fill="#b0a890" stroke="#a8a098" stroke-width="1"/></svg>` },
+  { id:'canvas-basket-l', name:'帆布バスケット・幅56cm', size:'幅56×奥行37×高18cm', price:2990, color:'#c8c0b0', border:'#a8a098', w:56, h:18, d:37, tags:['clothes','kids'],
+    svg:`<svg width="60" height="30" viewBox="0 0 60 30"><rect x="2" y="4" width="56" height="24" rx="2" fill="#c8c0b0" stroke="#a8a098" stroke-width="1.5"/><line x1="2" y1="10" x2="58" y2="10" stroke="#b8b0a0" stroke-width="1"/><rect x="22" y="1" width="16" height="4" rx="1" fill="#b0a890" stroke="#a8a098" stroke-width="1"/></svg>` },
+];
+
+const POLE_CM = 3.0;
+let placedItems = [];
+let selectedProduct = null;
+window._lastPlans = [];
+
+// ===== 棚設定取得 =====
+function getRackCfg() {
+  const sel = document.getElementById('rackProduct');
+  const opt = sel.options[sel.selectedIndex];
+  const shelves = parseInt(document.getElementById('shelfCount').value);
+  let w, d, h, price, mat, name;
+  if (opt.value === 'custom') {
+    w = parseFloat(document.getElementById('customW').value) || 58;
+    d = parseFloat(document.getElementById('customD').value) || 41;
+    h = parseFloat(document.getElementById('customH').value) || 120;
+    price = 0; mat = 'カスタム'; name = 'カスタムサイズ';
+  } else {
+    w = parseFloat(opt.dataset.w);
+    d = parseFloat(opt.dataset.d);
+    h = parseFloat(opt.dataset.h);
+    price = parseInt(opt.dataset.price);
+    mat = opt.dataset.mat;
+    name = opt.text.split(' ')[0];
+  }
+  // px/cm: 画面に合わせてスケール
+  const maxPx = Math.min(window.innerWidth - 40, 340);
+  const pxPerCm = Math.min(maxPx / w, 260 / h, 3.2);
+  return { widthCm:w, depthCm:d, heightCm:h, price, mat, name, shelves, pxPerCm };
+}
+
+function onRackProductChange() {
+  const sel = document.getElementById('rackProduct');
+  const isCustom = sel.value === 'custom';
+  document.getElementById('customDims').classList.toggle('visible', isCustom);
+  if (!isCustom) { updateRackInfoBar(); renderRack(); }
+}
+
+function onCustomChange() {
+  updateRackInfoBar();
+  renderRack();
+}
+
+function updateRackInfoBar() {
+  const cfg = getRackCfg();
+  document.getElementById('rackInfoName').textContent = cfg.mat;
+  document.getElementById('rackInfoSize').textContent = `幅${cfg.widthCm}×奥行${cfg.depthCm}×高さ${cfg.heightCm}cm`;
+}
+
+// ===== タブ =====
+function switchTab(tab) {
+  ['rack','ai','list'].forEach(t => {
+    document.getElementById('tab-'+t).classList.toggle('active',t===tab);
+    document.getElementById('content-'+t).classList.toggle('active',t===tab);
+  });
+}
+
+// ===== 商品リスト =====
+function renderProductList() {
+  const el = document.getElementById('productList');
+  el.innerHTML = '';
+  // カテゴリ分け
+  const cats = [
+    {label:'引き出し・ボックス', ids:['pp-deep','pp-thin','pp-tall']},
+    {label:'ファイルボックス',   ids:['file-wide','file-slim']},
+    {label:'ソフトボックス',     ids:['soft-m','soft-l']},
+    {label:'バスケット',         ids:['basket-s','basket-m','wire','canvas-basket-s','canvas-basket-m','canvas-basket-l']},
+  ];
+  cats.forEach(cat => {
+    const lbl = document.createElement('div');
+    lbl.className = 'prod-cat-title';
+    lbl.textContent = cat.label;
+    el.appendChild(lbl);
+    cat.ids.forEach(id => {
+      const p = PRODUCTS.find(x=>x.id===id);
+      if (!p) return;
+      const row = document.createElement('div');
+      row.className = 'product-row';
+      row.id = 'pr-'+p.id;
+      row.innerHTML = `<div class="pr-icon">${p.svg}</div><div class="pr-info"><div class="pr-name">${p.name}</div><div class="pr-size">${p.size}</div></div><div class="pr-price">¥${p.price.toLocaleString()}</div>`;
+      const tap = e => { if(e.cancelable) e.preventDefault(); selectProduct(p); };
+      row.addEventListener('touchend',tap,{passive:false});
+      row.addEventListener('click',()=>selectProduct(p));
+      el.appendChild(row);
+    });
+  });
+}
+
+function selectProduct(p) {
+  selectedProduct = p;
+  document.querySelectorAll('.product-row').forEach(r=>r.classList.remove('selected'));
+  document.getElementById('pr-'+p.id)?.classList.add('selected');
+  document.getElementById('selName').textContent = p.name+' ¥'+p.price.toLocaleString();
+  document.getElementById('selBar').classList.add('visible');
+  highlightSlots(true);
+  document.querySelector('.rack-area').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function clearSelection() {
+  selectedProduct = null;
+  document.querySelectorAll('.product-row').forEach(r=>r.classList.remove('selected'));
+  document.getElementById('selBar').classList.remove('visible');
+  highlightSlots(false);
+}
+
+function highlightSlots(on) {
+  document.querySelectorAll('.shelf-slot').forEach(s=>s.classList.toggle('selecting',on));
+}
+
+// ===== ラック描画 =====
+function renderRack() {
+  updateRackInfoBar();
+  const cfg = getRackCfg();
+  const px = cfg.pxPerCm;
+  const pxW = cfg.widthCm*px, pxH = cfg.heightCm*px;
+  const poleW = POLE_CM*px, shelfH = 2*px;
+  const innerW = pxW - poleW*2, footH = 4*px;
+  const sectionH = (pxH-footH-shelfH)/(cfg.shelves+1);
+  const shelfYs = Array.from({length:cfg.shelves+1},(_,i)=>pxH-footH-shelfH-i*sectionH);
+
+  // フレームカラー（素材別）
+  let poleColor1='#7a6448', poleColor2='#b89b78', poleColor3='#8b7355';
+  let shelfColor1='#dcc8a8', shelfColor2='#c4a882';
+  if (cfg.mat && cfg.mat.includes('ステンレス')) {
+    poleColor1='#8a9aa0'; poleColor2='#c0ccd0'; poleColor3='#9aacb2';
+    shelfColor1='#c8d4d8'; shelfColor2='#b0bcc0';
+  } else if (cfg.mat && cfg.mat.includes('パイン')) {
+    poleColor1='#9a7c5a'; poleColor2='#c8a878'; poleColor3='#a8885e';
+    shelfColor1='#d8b880'; shelfColor2='#c0a060';
+  }
+
+  const scene = document.getElementById('rackScene');
+  scene.innerHTML='';
+  scene.style.cssText=`position:relative;width:${pxW}px;height:${pxH+8}px;`;
+
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('width',pxW); svg.setAttribute('height',pxH+8);
+  svg.setAttribute('viewBox',`0 0 ${pxW} ${pxH+8}`);
+  svg.innerHTML=`<defs>
+    <linearGradient id="pg" x1="0" x2="1"><stop offset="0%" stop-color="${poleColor1}"/><stop offset="40%" stop-color="${poleColor2}"/><stop offset="100%" stop-color="${poleColor3}"/></linearGradient>
+    <linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="${shelfColor1}"/><stop offset="100%" stop-color="${shelfColor2}"/></linearGradient>
+    <filter id="sh"><feDropShadow dx="1" dy="2" stdDeviation="2" flood-color="rgba(0,0,0,0.15)"/></filter>
+  </defs>
+  <rect x="0" y="0" width="${poleW}" height="${pxH}" fill="url(#pg)" filter="url(#sh)"/>
+  <rect x="${pxW-poleW}" y="0" width="${poleW}" height="${pxH}" fill="url(#pg)" filter="url(#sh)"/>
+  ${shelfYs.map(y=>`<rect x="${poleW-2}" y="${y}" width="${innerW+4}" height="${shelfH}" fill="url(#sg)" filter="url(#sh)"/>`).join('')}
+  <rect x="${poleW/2-1}" y="${pxH-footH}" width="${poleW+2}" height="${footH}" rx="2" fill="url(#pg)"/>
+  <rect x="${pxW-poleW/2-3}" y="${pxH-footH}" width="${poleW+2}" height="${footH}" rx="2" fill="url(#pg)"/>
+  <ellipse cx="${pxW/2}" cy="${pxH+4}" rx="${pxW*0.42}" ry="4" fill="rgba(0,0,0,0.09)"/>`;
+  scene.appendChild(svg);
+
+  for (let i=0;i<cfg.shelves;i++) {
+    const top=shelfYs[i+1]+shelfH, slotH=shelfYs[i]-top;
+    const slot=document.createElement('div');
+    slot.className='shelf-slot'+(selectedProduct?' selecting':'');
+    slot.dataset.shelf=i;
+    slot.style.cssText=`left:${poleW}px;top:${top}px;width:${innerW}px;height:${slotH}px;`;
+    slot.insertAdjacentHTML('beforeend',`<span style="position:absolute;top:3px;right:5px;font-size:9px;color:rgba(158,144,128,0.5);pointer-events:none;">${i+1}段</span>`);
+    const onTap=e=>{if(e.cancelable)e.preventDefault();e.stopPropagation();placeOnShelf(i,innerW,poleW,px);};
+    slot.addEventListener('touchend',onTap,{passive:false});
+    slot.addEventListener('click',e=>{e.stopPropagation();placeOnShelf(i,innerW,poleW,px);});
+    scene.appendChild(slot);
+  }
+
+  placedItems.forEach(item=>{
+    const s=item.shelf;
+    if(s>=cfg.shelves)return;
+    const top=shelfYs[s+1]+shelfH, slotH=shelfYs[s]-top;
+    const iPxW=item.product.w*px, iPxH=Math.min(item.product.h*px,slotH);
+    const chip=document.createElement('div');
+    chip.className='placed-chip';
+    chip.style.cssText=`left:${poleW+item.x}px;top:${top+slotH-iPxH}px;width:${iPxW}px;height:${iPxH}px;`;
+    chip.innerHTML=`<svg width="${iPxW}" height="${iPxH}" style="display:block"><rect x="1" y="1" width="${iPxW-2}" height="${iPxH-2}" rx="2" fill="${item.product.color}" stroke="${item.product.border}" stroke-width="1.5"/></svg>`;
+    if(iPxH>16&&iPxW>20) chip.insertAdjacentHTML('beforeend',`<div class="chip-label" style="font-size:${Math.min(8,iPxW/6)}px">${item.product.name.substring(0,6)}</div>`);
+    const onDel=e=>{
+      if(e.cancelable)e.preventDefault();e.stopPropagation();
+      if(confirm(`「${item.product.name}」を取り除きますか？`)){placedItems=placedItems.filter(it=>it.id!==item.id);renderRack();renderPlacedList();}
+    };
+    chip.addEventListener('touchend',onDel,{passive:false});
+    chip.addEventListener('click',onDel);
+    scene.appendChild(chip);
+  });
+}
+
+function placeOnShelf(idx,innerW,poleW,px) {
+  if(!selectedProduct)return;
+  const iPxW=selectedProduct.w*px;
+  const used=placedItems.filter(it=>it.shelf===idx).reduce((s,it)=>s+it.product.w*px,0);
+  if(used+iPxW>innerW+4){alert('この棚には入りきりません。\n別の棚を選んでください。');return;}
+  placedItems.push({id:Date.now()+Math.random(),product:selectedProduct,shelf:idx,x:used});
+  renderRack();renderPlacedList();clearSelection();
+}
+
+// ===== 配置リスト =====
+function renderPlacedList() {
+  const el=document.getElementById('placedList'), tRow=document.getElementById('totalRow'), badge=document.getElementById('totalBadge');
+  if(!placedItems.length){el.innerHTML='<div class="empty-note">まだアイテムが配置されていません</div>';tRow.style.display='none';badge.textContent='¥0';return;}
+  let sum=0;el.innerHTML='';
+  placedItems.forEach(item=>{
+    sum+=item.product.price;
+    const row=document.createElement('div');row.className='placed-row';
+    row.innerHTML=`<span class="pl-shelf">${item.shelf+1}段目</span><span class="pl-name">${item.product.name}</span><span class="pl-price">¥${item.product.price.toLocaleString()}</span><button class="pl-del" onclick="removeItem(${JSON.stringify(item.id)})">×</button>`;
+    el.appendChild(row);
+  });
+  tRow.style.display='block';
+  document.getElementById('totalAmt').textContent='¥'+sum.toLocaleString();
+  badge.textContent='¥'+sum.toLocaleString();
+}
+
+function removeItem(id){placedItems=placedItems.filter(it=>it.id!==id);renderRack();renderPlacedList();}
+function resetAll(){if(placedItems.length>0&&!confirm('全てリセットしますか？'))return;placedItems=[];clearSelection();renderRack();renderPlacedList();}
+
+// ===== 自動選定 =====
+function runSuggest() {
+  const w=parseFloat(document.getElementById('dimW').value);
+  const d=parseFloat(document.getElementById('dimD').value);
+  const h=parseFloat(document.getElementById('dimH').value);
+  if(!w||!d||!h){document.getElementById('aiResult').innerHTML=`<div class="error-card"><h3>⚠ 入力エラー</h3><p>幅・奥行き・高さを全て入力してください。</p></div>`;return;}
+  const conditions=[...document.querySelectorAll('.cond-list input:checked')].map(el=>el.value);
+  const isBudget=conditions.includes('budget');
+  const fits=p=>p.w<=w&&p.d<=d&&p.h<=h;
+  const score=p=>{
+    if(!fits(p))return -1;let s=0;
+    conditions.forEach(c=>{if(p.tags.includes(c))s+=10;});
+    s+=(p.w/w)*5;
+    s+=isBudget?(3000-p.price)/500:0;
+    s+=(1-Math.abs(p.d-d)/d)*3;
+    return s;
+  };
+  const eligible=PRODUCTS.filter(fits).sort((a,b)=>score(b)-score(a));
+  if(!eligible.length){document.getElementById('aiResult').innerHTML=`<div class="error-card"><h3>⚠ 該当なし</h3><p>幅${w}×奥行${d}×高さ${h}cmに収まる製品が見つかりませんでした。</p></div>`;return;}
+  const plans=[];
+  const p1=buildPlan(eligible,w,conditions,false);
+  if(p1.length)plans.push({title:conditions.length?'用途に合わせたプラン':'バランスプラン',comment:conditions.length?`${conditions.map(lFor).join('・')}に適した製品を優先しました。`:'幅と奥行きを効率よく使える組み合わせです。',items:p1});
+  const p2=buildPlan([...eligible].sort((a,b)=>a.price-b.price),w,conditions,true);
+  if(p2.length&&JSON.stringify(p2.map(i=>i.id))!==JSON.stringify(p1.map(i=>i.id)))plans.push({title:'コスト重視プラン',comment:'合計金額を抑えた組み合わせです。',items:p2});
+  const p3=buildPlan([...eligible].sort((a,b)=>(b.w*b.h*b.d)-(a.w*a.h*a.d)),w,conditions,false);
+  if(p3.length&&JSON.stringify(p3.map(i=>i.id))!==JSON.stringify(p1.map(i=>i.id)))plans.push({title:'大容量プラン',comment:'容量が大きい製品を優先し、収納量を最大化しました。',items:p3});
+  renderSuggestResult(plans,w,d,h);
+}
+
+function buildPlan(sorted,maxW,conds,budget){
+  const result=[];let usedW=0;
+  for(const p of sorted){
+    if(usedW+p.w<=maxW+1){
+      const qty=Math.min(Math.max(1,Math.floor((maxW-usedW)/p.w)),budget?2:3);
+      result.push({...p,qty,reason:rFor(p,conds)});
+      usedW+=p.w*qty;
+      if(usedW>=maxW*0.8)break;
+    }
+  }
+  return result;
+}
+
+function rFor(p,conds){
+  if(p.id.startsWith('file')&&conds.includes('files'))return '書類・文具の整理に最適';
+  if(p.id.startsWith('pp')&&conds.includes('clothes'))return '衣類や小物をすっきり収納';
+  if(p.id.startsWith('soft')&&conds.includes('clothes'))return '衣類をやわらかく収納';
+  if(p.id.startsWith('basket')&&conds.includes('kitchen'))return 'キッチン小物の仕分けに便利';
+  if(p.id==='wire'&&conds.includes('kitchen'))return '通気性が高くキッチンに最適';
+  if(p.id.startsWith('canvas'))return '帆布素材でやわらかく収納';
+  if(conds.includes('budget')&&p.price<1000)return 'コストパフォーマンスが高い';
+  if(conds.includes('kids'))return 'お子様でも出し入れしやすい';
+  return `幅${p.w}cmで収納スペースを効率的に活用`;
+}
+
+function lFor(c){return{clothes:'衣類',files:'書類',kitchen:'キッチン',hobby:'趣味',kids:'子供用品',budget:'コスト重視'}[c]||c;}
+
+function renderSuggestResult(plans,w,d,h){
+  window._lastPlans=plans;
+  const el=document.getElementById('aiResult');
+  el.innerHTML='';
+  const wrap=document.createElement('div');wrap.className='result-area';
+  const hdr=document.createElement('div');hdr.className='result-header';hdr.textContent=`提案結果 — ${w}×${d}×${h}cm`;wrap.appendChild(hdr);
+  const sum=document.createElement('div');sum.className='result-summary';sum.textContent=`${plans.length}プランを提案します。「反映」ボタンでシミュレーターに追加できます。`;wrap.appendChild(sum);
+  plans.forEach((plan,pi)=>{
+    const total=plan.items.reduce((s,it)=>s+it.price*it.qty,0);
+    const card=document.createElement('div');card.className='plan-card';
+    const title=document.createElement('div');title.className='plan-title';title.textContent=`プラン${pi+1}｜${plan.title}`;card.appendChild(title);
+    const comment=document.createElement('div');comment.className='plan-comment';comment.textContent=plan.comment;card.appendChild(comment);
+    plan.items.forEach(item=>{
+      const row=document.createElement('div');row.className='plan-item';
+      row.innerHTML=`<div class="pr-icon" style="width:44px">${item.svg}</div><div class="plan-item-info"><div class="plan-item-name">${item.name} × ${item.qty}</div><div class="plan-item-reason">${item.reason}</div></div><div class="plan-item-price">¥${(item.price*item.qty).toLocaleString()}</div>`;
+      card.appendChild(row);
+    });
+    const tot=document.createElement('div');tot.className='plan-total';tot.textContent=`合計 ¥${total.toLocaleString()}`;card.appendChild(tot);
+    const btn=document.createElement('button');btn.className='btn-apply';btn.textContent='このプランをラックに反映する';
+    btn.addEventListener('click',()=>applyPlan(pi));
+    btn.addEventListener('touchend',e=>{e.preventDefault();applyPlan(pi);},{passive:false});
+    card.appendChild(btn);
+    wrap.appendChild(card);
+  });
+  el.appendChild(wrap);
+}
+
+function applyPlan(pi){
+  const plan=window._lastPlans[pi];
+  if(!plan){alert('プランデータが見つかりません。もう一度提案を実行してください。');return;}
+  if(!confirm(`「${plan.title}」をラックに反映しますか？\n現在の配置はリセットされます。`))return;
+  placedItems=[];
+  const cfg=getRackCfg();
+  const px=cfg.pxPerCm, poleW=POLE_CM*px;
+  const innerW=(cfg.widthCm-POLE_CM*2)*px;
+  let shelfIdx=0, usedX=0;
+  plan.items.forEach(item=>{
+    const prod=PRODUCTS.find(p=>p.id===item.id)||item;
+    for(let q=0;q<item.qty;q++){
+      const iPxW=prod.w*px;
+      if(usedX+iPxW>innerW&&shelfIdx<cfg.shelves-1){shelfIdx++;usedX=0;}
+      if(shelfIdx>=cfg.shelves)break;
+      placedItems.push({id:Date.now()+Math.random(),product:prod,shelf:shelfIdx,x:usedX});
+      usedX+=iPxW;
+    }
+  });
+  switchTab('rack');renderRack();renderPlacedList();
+}
+
+// ===== 初期化 =====
+renderProductList();
+renderRack();
+renderPlacedList();
+</script>
+</body>
+</html>
